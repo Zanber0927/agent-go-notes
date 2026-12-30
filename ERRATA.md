@@ -1,20 +1,20 @@
 # 勘误总表（ERRATA）
 
-> 对 13 份课堂材料逐条核对后的纠错记录。编号 `E01`–`E73`，按性质分四类（D 类为未核实 / 个人经验条目，细节已按隐私要求隐去）：
+> 对 13 份课堂材料逐条核对后的纠错记录。编号 `E01`–`E78`，按性质分四类（D 类为未核实 / 个人经验条目，细节已按隐私要求隐去）：
 >
 > - **A 转写 / 口误**：录音转写听错、同音错字，还原即可。
 > - **B 事实错误**：说法与事实不符，给出正确说法和出处。
 > - **C 表述不严谨**：方向对但过度简化，补上边界条件。
 > - **D 无法核实 / 个人经验**：无公开来源；出于隐私与严谨考虑，具体内容已隐去，仅保留编号占位。
 >
-> 核对时间：2026-12-25（第 1–9 课）；2026-12-28 追加第 10–12 课（E49–E59）；2026-12-29 追加第 13–14 课（E60–E73）；2026-12-30 完成隐私整理。
+> 核对时间：2026-12-25（第 1–9 课）；2026-12-28 追加第 10–12 课（E49–E59）；2026-12-29 追加第 13–14 课（E60–E73）；2026-12-30 完成隐私整理，并用微信输入法原始逐字稿复核补记 E74–E78。
 
 ## A. 转写 / 口误（10 条）
 
 | 编号 | 出处 | 原笔记说法 | 结论与纠正 | 依据 |
 |---|---|---|---|---|
 | E01 | 第 3 课 | 反斜杠 `\` 是取商 | 错了。Go 的整除（取商）是正斜杠 `/`，取余是 `%`；`\` 在 Go 里只出现在字符串转义（`\n`）和行继续里，不是运算符 | [Go Spec: Arithmetic operators](https://go.dev/ref/spec#Arithmetic_operators) |
-| E02 | 第 2 课 | 存储三大件之外还有「Conda 等基础工具组件」 | 同音转写。讲的是服务发现 / 配置中心 **etcd、Consul**；Conda 是 Python 的包与环境管理器，和这里无关 | [etcd 官网](https://etcd.io/)、[Consul 官网](https://developer.hashicorp.com/consul) |
+| E02 | 第 2 课 | 存储三大件之外还有「Conda 等基础工具组件」 | 逐字稿原样是「Mongoose、Conda」，属于 ASR 转写错误；按上下文应指 **MongoDB、Consul** 一类存储 / 配置组件，不是 Python 的包管理器 Conda | [MongoDB 官网](https://www.mongodb.com/)、[Consul 官网](https://developer.hashicorp.com/consul) |
 | E03 | 第 2 课 | 「三元格」 | 应为冯唐的**九字真言**：「不着急，不害怕，不要脸」，出自冯唐《三十六大》 | [豆瓣《三十六大》摘录](https://book.douban.com/subject/20278799/blockquotes?sort=page_num&start=20)、[澎湃新闻](https://m.thepaper.cn/newsDetail_forward_8993580) |
 | E04 | 第 7 课 | RAG = 搜索增强生成 | 应为**检索增强生成**（Retrieval-Augmented Generation） | [Anthropic: Building effective agents](https://www.anthropic.com/research/building-effective-agents?lang=en-us)（文中即用 retrieval / RAG 的说法） |
 | E05 | 第 7 课 | 余弦公式是「向量积 ÷ 模的积」 | 应为**点积（内积）÷ 两向量模的积**：cosθ = (a·b) / (|a|·|b|)。向量积（叉积）得到的是向量，不能拿来做 cos | [Wikipedia: Dot product](https://en.wikipedia.org/wiki/Dot_product)、[Cosine similarity](https://en.wikipedia.org/wiki/Cosine_similarity) |
@@ -45,7 +45,7 @@
 | E25 | 第 8 课 | 「进程通信都靠内存，准确说是共享内存」 | 片面。IPC 有管道、消息队列、共享内存、信号量、信号、Socket 等；共享内存只是其中一种 | [JavaGuide: 进程间通信](https://javaguide.cn/cs-basics/operating-system/ipc.html)、[Linux 编程接口第 43 章](https://fenix.tecnico.ulisboa.pt/downloadFile/1970943312378937/06-the-linux-programming-interface-43.pdf) |
 | E26 | 第 8 课 | 「只要起了通道就一定要用协程读」 | 只在**无缓冲**通道、无人接收时会阻塞；**有缓冲**通道单 goroutine 可先发后收（缓冲满了才阻塞） | [Go Spec: Channel types](https://go.dev/ref/spec#Channel_types)、[Go Blog: Channels in Go](https://go.dev/blog/io2010-pike) |
 | E27 | 第 7 课 | 「做大顶堆来求直播热度 Top-N」 | 错了。求**最大 Top-N 要用大小为 N 的小顶堆**（堆顶是候选里最小的，新元素大于堆顶才替换）；大顶堆求 Top-N 是 O(n log n)。工业界排行榜更常用 Redis ZSET（跳表 + 哈希） | [LeetCode 215 题解（最小堆）](https://leetcode.cn/problems/kth-largest-element-in-an-array/solutions/19607/partitionfen-er-zhi-zhi-you-xian-dui-lie-java-dai)、[Redis 官方文档 Sorted Set](https://redis.com/docs/latest/develop/data-types/sorted-sets/) |
-| E28 | 第 7 课 | 博客园被罚「300 万还是 500 万」 | 罚没合计约 100 万元（两项各 50 万元），另查实违法收入 500 余万元 | [财新](https://china.caixin.com/2026-12-20/102517343.html?originReferrer=doubao)、[TechWeb](http://www.techweb.com.cn/it/2026-12-19/2981455.shtml) |
+| E28 | 第 7 课 | 博客园被罚「300 万还是 500 万」 | **罚款合计 100 万元**（两项行为各 50 万元），另查实违法业务收入 500 多万元 | [财新](https://china.caixin.com/2026-12-20/102517343.html?originReferrer=doubao)、[TechWeb](http://www.techweb.com.cn/it/2026-12-19/2981455.shtml) |
 | E29 | 第 9 课 | 「FDE 今年 7 月才兴起」 | FDE（Forward Deployed Engineer，前线部署工程师）由 **Palantir** 首创并长期实行，2025–2026 年才被 AI 公司大规模借鉴 | [IDC 定义](https://www.idc.com/resource-center/definitions/what-is-forward-deployed-engineering/)、[Palantir 社区](https://community.palantir.com/t/who-are-palantir-fdes/6847) |
 | E30 | 第 9 课 | 「Agent 从 2013 年诞生」 | 智能体概念可追溯到 1990 年代分布式 AI（Wooldridge & Jennings 等）；**LLM Agent** 自 2023 年起才成为产业热点。2013 年这个节点不成立 | [Anthropic: Building effective agents](https://www.anthropic.com/research/building-effective-agents?lang=en-us) |
 | E31 | 第 9 课 | 「计网网络层翻篇，面试不考」 | 恰恰相反，网络层是面试重点：IP/子网/路由、TCP/IP 模型、NAT、ICMP、ping 原理等 | [JavaGuide 计算机网络](https://javaguide.cn/cs-basics/network/other-network-questions.html) |
@@ -105,3 +105,15 @@
 > 早期版本曾逐条收录课堂上的讲师个人经历、公司内部见闻、薪资数字与未核实案例。出于隐私保护与事实严谨，D1–D18 的具体内容已全部删除，不在本仓库任何位置保留可识别信息。
 >
 > 各课正文与勘误表中如仍出现 `D1`–`D18` 编号，仅表示对应说法属于「未核实 / 个人经验」，不提供细节，也不作为事实依据。
+
+## E. 2026-12-30 微信输入法逐字稿复核补记
+
+用本地导出的微信输入法原始逐字稿重新比对第 1–14 课及附录 A 后，补充修正以下 5 处（E02、E28 也据逐字稿与公开报道同步校准）：
+
+| 编号 | 出处 | 原笔记说法 | 纠正 | 依据 |
+|---|---|---|---|---|
+| E74 | 第 2 课 | 「段位论：青铜/白银/黄金/钻石/王者」及「绝大多数人卡在第 3 步之前」 | 逐字稿没有段位论，也没有该数据；删除，改为课堂原话「王者 100 星看大局观与沟通能力」。第 3 步的原话是「项目必须真实、上线、有人使用」 | 微信输入法逐字稿《四步学习路线与复盘核心方法》 |
+| E75 | 第 5 课 | Go Proverbs 第 16 条 Errors are values | 官方列表中是**第 15 条**，第 16 条是 Don't just check errors, handle them gracefully | [Go Proverbs](https://go-proverbs.github.io/) |
+| E76 | 第 7 课 | 余弦相似度「方向和长度比例越接近 → 越相似」 | 余弦相似度只看**方向**（向量夹角），与向量长度无关；工程上常先归一化，归一化后点积 = 余弦 | 余弦相似度定义 |
+| E77 | 附录 A | 「课上说的 301 永久、302 临时就是标准答案」 | 课堂原话实际说反了（「301 暂时转移、302 永久转移」）；**标准答案仍是 301 永久、302 临时**，附录已改为注明课堂口误 | [RFC 9110 §15.4](https://www.rfc-editor.org/rfc/rfc9110#section-15.4) |
+| E78 | 第 01 课 | 「同时开 7～8 个项目窗口」 | 逐字稿是「开了七八个窗口，同时四五个项目在推进」，已按原话改写 | 微信输入法逐字稿《Go 第一课》 |
