@@ -223,6 +223,52 @@ axios.defaults.withCredentials = true
 | HTTP/2 | 2015 | 二进制分帧、**多路复用**（一条 TCP 连接跑多个请求）、头部压缩 HPACK、服务端推送 |
 | HTTP/3 | 2022 | 底层由 TCP 换成 **QUIC（基于 UDP）**，解决 TCP 队头阻塞；集成 TLS 1.3、0-RTT/1-RTT 建连、连接迁移 |
 
+#### 先懂 4 个词，上表就看懂了
+
+| 词 | 白话解释 |
+|---|---|
+| 连接 vs 请求 | **连接**是修路（TCP 三次握手），**请求**是路上跑车。短连接 = 每跑一趟都重新修路；持久连接 = 路修一次，来回跑很多趟 |
+| 持久连接 keep-alive | 响应完不马上关 TCP，留着下次继续用。HTTP/1.0 要显式加 `Connection: keep-alive`，HTTP/1.1 起默认开启 |
+| 队头阻塞（HOL） | 单车道上前车慢，后面全被堵住。HTTP/1.1 里前一个请求没返回，后面的响应即使先算好，也得排队 |
+| 帧 / 流（HTTP/2） | 把请求和响应切成带编号的小块叫**帧**（frame），同一个请求的所有帧属于同一条**流**（stream）。不同流的帧可以交错发送，接收端按 stream ID 拼回去 |
+
+#### 逐版本展开
+
+**HTTP/1.0（1996，RFC 1945）——原始版**
+- 默认**短连接**：每个请求都要「TCP 三次握手 → 发请求 → 收响应 → 断开」。一个网页几十张图、CSS、JS，就要重复几十次，还要反复经历 TCP 慢启动，所以慢。
+- 支持 `Connection: keep-alive` 但只是扩展、不是默认；也**没有 Host 头**，一个 IP 很难同时托管多个域名，虚拟主机很别扭。
+
+**HTTP/1.1（1997，RFC 2068）——修复用、修虚拟主机**
+- **默认持久连接**：一个 TCP 连接上的多次请求排队复用，响应完不立刻关；除非明确 `Connection: close` 或超时。浏览器一般对同一域名开 6 条左右连接并发。
+- **Host 头**：请求里带上要访问的域名，一个 IP 就能托管多个网站（虚拟主机），这是现代 Web 托管的基础。
+- **管线化（pipelining）**：设想不等上一个响应，就连续发多个请求；服务器按**请求顺序**依次返回。但 1.x 规定响应必须按顺序返回——前一个请求慢，后面全被堵（HTTP 层的队头阻塞）。加上代理兼容问题，**浏览器实际上基本没启用**，属于「面试会考、线上不用」的点。
+- **分块传输（chunked）**：不知道响应总长度时，可以一块一块发（`Transfer-Encoding: chunked`），边生成边发，不必等全部内容算完；配合 Range 还支持断点续传。
+
+**HTTP/2（2015，RFC 7540）——一条连接并行跑多个请求**
+- **二进制分帧**：不再以明文文本一行行传，把报文切成二进制帧（HEADERS 帧、DATA 帧等），解析更快、更好扩展，也为多路复用打底。
+- **多路复用**：一条 TCP 连接里同时开多个 stream，不同请求的帧交错着跑，接收端按 stream ID 拼回。A 请求慢不会挡住 B、C——HTTP 层的队头阻塞解决了，所以 1.1 的管线化彻底没用了。
+- **头部压缩 HPACK**：每次请求都带一大串重复的头（Cookie、User-Agent），HPACK 用静态表 + 动态表只传索引或差量，省流量也省解析。
+- **服务端推送（Server Push）**：服务器猜客户端要什么资源，不等请求直接推。但实际很难猜准（推了已缓存的浪费带宽），**Chrome 106（2022）已移除支持**，了解概念即可，不要当常规特性讲。
+- **遗留问题**：HTTP/2 只解决了应用层的排队，底下还是 TCP。TCP 把数据当一整条严格有序的字节流，**任何一个包丢了，整条连接的所有流都得停下来等重传**——TCP 层队头阻塞，这是 HTTP/3 要解决的。
+
+**HTTP/3（2022，RFC 9114）——换掉 TCP 这块地基**
+- **底层换成 QUIC**（RFC 9000，跑在 UDP 上）。注意不是「裸 UDP」，QUIC 在用户态自己实现了可靠传输、拥塞控制和加密，相当于把 TCP 的活重新干了一遍。
+- **解决 TCP 队头阻塞**：QUIC 按**流**独立保证有序和重传。某条流的包丢了只卡这一条流，其他流照常交付。可以理解成「不再全场等一个人，谁丢包谁自己补」。
+- **集成 TLS 1.3**：QUIC 把传输握手和 TLS 握手合成一次。首次建连约 **1-RTT**（TCP+TLS 1.3 约要 2-RTT）；会话恢复可 **0-RTT**，发请求时直接带数据（但有重放风险，一般只用于幂等请求）。0-RTT/RTT 里的 RTT = 一次往返延迟。
+- **连接迁移**：TCP 用「源 IP + 源端口 + 目标 IP + 目标端口」认连接，手机 Wi-Fi 切 5G 地址一变连接就断；QUIC 用 **Connection ID** 认连接，网络切换后连接不断，继续发。
+- 头部压缩对应换成 **QPACK**；如果网络封 UDP 或服务器不支持，浏览器会自动回退到 HTTP/2，不影响可用性。
+
+#### 一张表横向对比
+
+| 版本 | 传输层 | 连接怎么用 | 队头阻塞 | 关键补丁 |
+|---|---|---|---|---|
+| 1.0 | TCP | 每个请求新建连接 | 有 | 没 Host，默认短连接 |
+| 1.1 | TCP | 连接复用，但请求要排队 | 有（HTTP 层） | keep-alive、Host、chunked（pipelining 没人用） |
+| 2 | TCP | 一条连接多路复用 | 应用层没了，TCP 层还在 | 二进制分帧、HPACK、Server Push（已淘汰） |
+| 3 | UDP + QUIC | 一条连接多路复用，流级独立 | 基本解决 | 流级重传、TLS 1.3 集成、1-RTT/0-RTT、连接迁移 |
+
+**60 秒面试口述版**：HTTP/1.0 默认短连接，每个请求都重新握手；HTTP/1.1 默认 keep-alive 并加了 Host、chunked 和管线化，但管线化有队头阻塞、浏览器不用；HTTP/2 改成二进制分帧，在一条 TCP 上多路复用，加 HPACK 头部压缩，解决了 HTTP 层的队头阻塞，但 TCP 丢包仍会拖住整条连接；HTTP/3 把底层换成基于 UDP 的 QUIC，每个流独立重传，并集成 TLS 1.3、支持 0-RTT 和连接迁移。
+
 ### 思路：密码能否在 HTTPS 里明文传输
 
 - **能说的理由**：TLS 在传输层已加密，链路上的窃听者拿不到明文；很多网站确实在 HTTPS 上直接 POST 明文密码，安全界不少人也认为「TLS 已足够」。
@@ -255,4 +301,6 @@ axios.defaults.withCredentials = true
 - OWASP Session Management Cheat Sheet：https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html
 - OWASP Password Storage Cheat Sheet：https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
 - MDN《HTTP 概述 / HTTP/2 / HTTP/3》：https://developer.mozilla.org/zh-CN/docs/Web/HTTP
+- HTTP 各版本规范：RFC 1945（HTTP/1.0）https://www.rfc-editor.org/rfc/rfc1945 、RFC 2068（HTTP/1.1）https://www.rfc-editor.org/rfc/rfc2068 、RFC 7540（HTTP/2）https://www.rfc-editor.org/rfc/rfc7540 、RFC 9114（HTTP/3）https://www.rfc-editor.org/rfc/rfc9114 、RFC 9000（QUIC）https://www.rfc-editor.org/rfc/rfc9000
+- Chrome for Developers《Remove HTTP/2 Server Push from Chrome》：https://developer.chrome.com/blog/removing-push
 - Mermaid 时序图文档：https://mermaid.js.org/syntax/sequenceDiagram.html
